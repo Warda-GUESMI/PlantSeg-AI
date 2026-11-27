@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+env/
+ENV/
+
+# Python tooling
+.ipynb_checkpoints/
+*.egg-info/
+dist/
+build/
+
+# IDE and operating-system files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Generated artifacts
+outputs/
+reports/
+models/*.pth
+models/*.pt
+models/*.ckpt
+models/*.onnx
+
+# Logs and caches
+*.log
+.cache/
+wandb/

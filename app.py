@@ -76,11 +76,11 @@ mask_array = (mask.astype(np.uint8)) * 255
 
 col1, col2, col3 = st.columns(3)
 col1.subheader("Original")
-col1.image(image, use_container_width=True)
+col1.image(image, width="stretch")
 col2.subheader("Predicted mask")
-col2.image(mask_array, use_container_width=True)
+col2.image(mask_array, width="stretch")
 col3.subheader("Overlay")
-col3.image(overlay, use_container_width=True)
+col3.image(overlay, width="stretch")
 
 affected = float(mask.mean()) * 100
 confidence = float(probabilities[mask].mean()) * 100 if mask.any() else 0.0

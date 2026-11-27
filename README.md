@@ -1,24 +1,38 @@
 # PlantSeg-AI
 
-Semantic segmentation of diseased regions in plant leaf images, built with PyTorch.
+Semantic segmentation of diseased regions in plant leaf images, with a web interface built with Streamlit.
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-ee4c2c)
+![Streamlit](https://img.shields.io/badge/Streamlit-App-ff4b4b)
 ![Status](https://img.shields.io/badge/Status-In%20development-orange)
 
 ## Overview
 
-PlantSeg-AI is a computer vision project that locates diseased areas on plant leaves at pixel level. Given an RGB image of a plant, the model produces a binary mask separating healthy tissue and background from diseased regions.
+PlantSeg-AI locates diseased areas on plant leaves at pixel level. Given an RGB image of a leaf, the model produces a binary mask that separates the diseased regions from healthy tissue and background.
 
-The project provides the building blocks of a segmentation pipeline: data loading, model definition, loss functions, evaluation metrics and dataset inspection tools. It is designed as a clean and reproducible foundation for experiments in plant disease analysis.
+The project covers the whole workflow: data loading, model training, evaluation, and an interactive web application to try the model on new images.
 
-## Key Features
+## Features
 
-- **Model:** U-Net architecture with a ResNet-18 encoder, built on `segmentation_models_pytorch`.
-- **Data pipeline:** custom PyTorch `Dataset` with image and mask pairing, validation of missing masks, resizing and binarization.
-- **Loss functions:** Dice loss and a combined BCE + Dice loss, suited to imbalanced segmentation tasks.
-- **Metrics:** Dice coefficient and Intersection over Union (IoU), computed per sample.
-- **Tooling:** utilities for mask inspection, label analysis and dataset visualization.
+- **Segmentation model:** U-Net with a ResNet-18 encoder, built on `segmentation_models_pytorch`, with optional ImageNet-pretrained weights.
+- **Training pipeline:** combined BCE and Dice loss, AdamW optimizer, learning-rate scheduling, random flip augmentation, early stopping and automatic saving of the best model.
+- **Evaluation:** Dice coefficient and Intersection over Union (IoU) on the validation and test splits.
+- **Web application:** upload a leaf image, view the predicted mask and an overlay, adjust the detection threshold and download the mask.
+- **Dataset tools:** scripts to inspect masks, analyse labels and visualize samples.
+
+## Web Application
+
+The Streamlit interface (`app.py`) lets you test a trained model without writing any code:
+
+- Upload a JPG or PNG image of a leaf.
+- See the original image, the predicted mask and an overlay side by side.
+- Adjust the detection threshold and the overlay opacity.
+- Read the percentage of leaf area flagged as diseased and the mean model confidence.
+- Download the predicted mask as a PNG file.
+- Optionally upload a ground-truth mask to compute Dice and IoU for that image.
+
+The application loads the model from `checkpoints/best_model.pth` and reloads it automatically when the file changes.
 
 ## Technical Approach
 
@@ -26,20 +40,26 @@ The project provides the building blocks of a segmentation pipeline: data loadin
 |---|---|
 | Task | Binary semantic segmentation (background vs. disease) |
 | Architecture | U-Net |
-| Encoder | ResNet-18 |
-| Input | RGB images, resized to a configurable square size (default 256 px) |
+| Encoder | ResNet-18 (random or ImageNet initialisation) |
+| Input | RGB images, resized to a configurable square size |
 | Output | Single-channel logits, thresholded to a binary mask |
 | Loss | Binary cross-entropy with logits + Dice loss |
+| Optimizer | AdamW with learning-rate reduction on plateau |
+| Augmentation | Random horizontal and vertical flips |
 | Metrics | Dice, IoU |
 
-Images are resized with bilinear interpolation and masks with nearest-neighbour interpolation to preserve label integrity. Any non-zero mask value is treated as the disease class.
+Images are resized with bilinear interpolation and masks with nearest-neighbour interpolation to preserve label integrity. Any non-zero mask value is treated as the disease class. Mixed-precision training is used automatically when a GPU is available.
 
 ## Project Structure
 
 ```text
 PlantSeg-AI/
+├── app.py                  # Streamlit web application
 ├── data/plantseg/          # Dataset (images, annotations, metadata)
+├── checkpoints/            # Trained model and results (not tracked by git)
 ├── src/
+│   ├── train.py            # Training and evaluation script
+│   ├── inference.py        # Model loading, prediction and overlay
 │   ├── dataset.py          # PlantSegDataset
 │   ├── model.py            # U-Net model builder
 │   ├── metrics.py          # Dice loss, combined loss, Dice / IoU metrics
@@ -68,19 +88,33 @@ data/plantseg/
     └── test/
 ```
 
-For example, the image `images/train/leaf_001.jpg` is paired with the mask `annotations/train/leaf_001.png`. The loader raises an explicit error if an image has no matching mask.
+The current setup uses 5,367 training images and 846 validation images. For example, the image `images/train/leaf_001.jpg` is paired with the mask `annotations/train/leaf_001.png`. The loader raises an explicit error if an image has no matching mask.
 
 ### Licensing
 
-The dataset metadata (`data/plantseg/Metadata.csv`) includes entries under the **CC-BY-NC** license. Verify the license of every data source before any commercial use or redistribution.
+The dataset metadata (`data/plantseg/Metadata.csv`) includes entries under the **CC-BY-NC** license. Check the license of every data source before any commercial use or redistribution.
 
 ## Getting Started
 
 1. Use Python 3.10 or newer and create an isolated virtual environment.
 2. Install the dependencies listed in `requirements.txt`.
-3. For GPU training, install the PyTorch build matching your CUDA version, following the official PyTorch documentation.
+3. For GPU training, install the PyTorch build that matches your CUDA version, following the official PyTorch documentation.
 4. Place the dataset in `data/plantseg/` using the layout described above.
-5. Run the sanity-check scripts in `src/` to validate your environment, dataset, model and metrics.
+5. Train the model with `src/train.py`. Image size, number of epochs, batch size and learning rate can be set with its options, and a flag enables ImageNet-pretrained weights. The best model is saved in `checkpoints/`.
+6. Start the web application by running `app.py` with Streamlit, then open the local address shown in the terminal.
+
+Training on a CPU is slow. A smaller image size and fewer epochs make it practical, while a GPU (for example on Google Colab or Kaggle) gives better results in much less time.
+
+## Results
+
+The final Dice and IoU scores on the validation and test splits will be added here once the full training run is complete.
+
+## Limitations
+
+- The model performs binary segmentation only. It does not identify the type of disease.
+- Small and scattered lesions are hard to detect, especially at low image resolution.
+- Performance depends on the training resolution, the number of epochs and the quality of the annotations.
+- This is a research and educational prototype. Its output is not an agronomic or phytosanitary diagnosis.
 
 ## Roadmap
 
@@ -88,26 +122,24 @@ The dataset metadata (`data/plantseg/Metadata.csv`) includes entries under the *
 - [x] U-Net model with ResNet-18 encoder
 - [x] Dice and BCE + Dice losses
 - [x] Dice and IoU metrics
-- [ ] Training and validation loop
-- [ ] Data augmentation
-- [ ] Pretrained encoder weights
-- [ ] Experiment tracking and published results
-- [ ] Inference script and example predictions
+- [x] Training loop with augmentation, early stopping and checkpointing
+- [x] Optional ImageNet-pretrained encoder
+- [x] Inference module
+- [x] Streamlit web application
+- [ ] Final training run and published results
+- [ ] Example predictions in the documentation
+- [ ] Multi-class segmentation by disease type
 - [ ] Automated tests and continuous integration
-
-## Reproducibility
-
-For reliable experiments, pin dependency versions, use a fixed random seed and keep training, validation and test splits strictly separate.
 
 ## Security and Good Practices
 
 - Never commit `.env` files, API keys, tokens, passwords or certificates.
 - Keep virtual environments, caches, checkpoints and logs out of version control.
-- Review staged changes and run secret scanning before every push.
+- Review staged changes before every push.
 
 ## License
 
-No license has been specified for the source code yet. Add a `LICENSE` file to define the terms of use and contribution.
+No license has been specified for the source code yet. A `LICENSE` file will define the terms of use and contribution.
 
 ## Author
 

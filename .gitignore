@@ -43,6 +43,10 @@ models/*.pt
 models/*.ckpt
 models/*.onnx
 
+# Trained models and training results
+checkpoints/
+*.pth
+
 # Logs and caches
 *.log
 .cache/

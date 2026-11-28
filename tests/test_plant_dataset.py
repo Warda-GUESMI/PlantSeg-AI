@@ -47,10 +47,8 @@ def test_masks_are_binary(tmp_path):
 def test_missing_mask_raises_an_error(tmp_path):
     make_sample(tmp_path, "train", "leaf_1", with_mask=False)
 
-    dataset = PlantSegDataset(str(tmp_path), "train", 32)
-
     with pytest.raises(FileNotFoundError):
-        dataset[0]
+        PlantSegDataset(str(tmp_path), "train", 32)
 
 
 def test_empty_split_raises_an_error(tmp_path):
